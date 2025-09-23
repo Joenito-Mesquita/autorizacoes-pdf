@@ -21,6 +21,7 @@ app.use(express.static(path.join(__dirname, "public")));
 
 // Salvar autorização
 app.post("/api/autorizacoes", async (req, res) => {
+  console.log("Recebido POST:", req.body); // 🔹 log
   const { vencimento, valor, documento, favorecido, centroInterno, centroExterno, observacoes } = req.body;
 
   try {
@@ -29,21 +30,22 @@ app.post("/api/autorizacoes", async (req, res) => {
        VALUES ($1, $2, $3, $4, $5, $6, $7)`,
       [vencimento, valor, documento, favorecido, centroInterno, centroExterno, observacoes]
     );
-
+    console.log("Autorização inserida com sucesso!");
     res.status(201).json({ message: "Autorização salva no banco!" });
   } catch (err) {
-    console.error(err);
+    console.error("Erro ao salvar:", err);
     res.status(500).json({ error: "Erro ao salvar autorização" });
   }
 });
 
 // Listar autorizações
 app.get("/api/autorizacoes", async (req, res) => {
+  console.log("Recebido GET /api/autorizacoes"); // 🔹 log
   try {
     const result = await pool.query("SELECT * FROM autorizacoes ORDER BY id DESC");
     res.json(result.rows);
   } catch (err) {
-    console.error(err);
+    console.error("Erro ao buscar:", err);
     res.status(500).json({ error: "Erro ao buscar autorizações" });
   }
 });
