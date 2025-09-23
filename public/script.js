@@ -4,173 +4,61 @@ document.addEventListener("DOMContentLoaded", () => {
   const gerarBtn = document.getElementById("gerar-pdf");
   const resetBtn = document.getElementById("reset-form");
 
-  // 🔹 Adicionar formulário vazio
   function adicionarFormulario() {
     const index = formContainer.children.length + 1;
     const div = document.createElement("div");
     div.classList.add("autorizacao-form");
     div.innerHTML = `
       <h3>Autorização ${index}</h3>
-      <label>Vencimento:</label>
-      <input type="date" name="vencimento" required>
-
-      <label>Valor:</label>
-      <input type="number" name="valor" required>
-
-      <label>Documento Nº:</label>
-      <input type="text" name="documento" required>
-
-      <label>Nome do favorecido:</label>
-      <input type="text" name="favorecido" required>
-
-      <label>Centro de custo interno:</label>
-      <input type="text" name="centroInterno" required>
-
-      <label>Centro de custo externo:</label>
-      <input type="text" name="centroExterno">
-
-      <label>Observações:</label>
-      <textarea name="observacoes" rows="3" required></textarea>
+      <label>Vencimento:</label><input type="date" name="vencimento" required>
+      <label>Valor:</label><input type="number" name="valor" required>
+      <label>Documento Nº:</label><input type="number" name="documento" required>
+      <label>Nome do favorecido:</label><input type="text" name="favorecido" required>
+      <label>Centro de custo interno:</label><input type="text" name="centroInterno" required>
+      <label>Centro de custo externo:</label><input type="text" name="centroExterno">
+      <label>Observações:</label><textarea name="observacoes" rows="3" required></textarea>
       <hr>
     `;
     formContainer.appendChild(div);
   }
 
-  // 🔹 Formatações
-  function formataDataBR(valor) {
-    return new Date(valor).toLocaleDateString("pt-BR");
-  }
-  function formataBRL(valor) {
-    return Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-  }
-
-  // 🔹 Logo
-  function getLogoPath(centroInterno) {
-    switch (centroInterno) {
-      case "57": return "logo57.png";
-      case "99": return "logo99.png";
-      case "123": return "logo123.png";
-      default: return "logoPadrao.png";
-    }
-  }
-
-  function carregarImagem(src) {
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.src = src;
-      img.onload = () => resolve(img);
-      img.onerror = () => { console.warn("Erro ao carregar logo:", src); resolve(null); };
+  // Enviar para banco
+  async function salvarAutorizacao(data) {
+    const res = await fetch("/api/autorizacoes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
     });
+    return res.json();
   }
 
-  async function desenharAutorizacao(pdf, data, yOffset) {
-    const logoPath = getLogoPath(data.centroInterno);
-    const img = await carregarImagem(logoPath);
-    if (img) pdf.addImage(img, "PNG", 20, yOffset + 5, 25, 15);
-
-    pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(14);
-    pdf.text("AUTORIZAÇÃO PARA EMISSÃO DE CHEQUE", 200, yOffset + 15, { align: "right" });
-    pdf.setFont("helvetica", "normal");
-    pdf.setFontSize(10);
-
-    pdf.rect(15, yOffset + 25, 90, 10);
-    pdf.text("VENCIMENTO:", 17, yOffset + 32);
-    pdf.text(formataDataBR(data.vencimento), 55, yOffset + 32);
-
-    pdf.rect(105, yOffset + 25, 90, 10);
-    pdf.text("VALOR:", 107, yOffset + 32);
-    pdf.text(formataBRL(data.valor), 140, yOffset + 32);
-
-    pdf.rect(15, yOffset + 40, 90, 10);
-    pdf.text("DESTINA-SE PARA PAGAMENTO DE:", 17, yOffset + 47);
-    pdf.setFontSize(8); pdf.text("Nota Fiscal", 80, yOffset + 47);
-
-    pdf.setFontSize(10);
-    pdf.rect(105, yOffset + 40, 90, 10);
-    pdf.text("DOCUMENTO Nº:", 107, yOffset + 47);
-    pdf.text(String(data.documento), 160, yOffset + 47);
-
-    pdf.rect(15, yOffset + 55, 180, 10);
-    pdf.text("NOME DO FAVORECIDO:", 17, yOffset + 62);
-    pdf.text(String(data.favorecido), 70, yOffset + 62);
-
-    pdf.rect(15, yOffset + 70, 90, 10);
-    pdf.text("CENTRO DE CUSTO EXTERNO:", 17, yOffset + 77);
-    if (data.centroExterno) pdf.text(String(data.centroExterno), 70, yOffset + 77);
-
-    pdf.rect(105, yOffset + 70, 90, 10);
-    pdf.text("CENTRO DE CUSTO:", 107, yOffset + 77);
-    pdf.text(String(data.centroInterno), 160, yOffset + 77);
-
-    pdf.rect(15, yOffset + 85, 180, 20);
-    pdf.text("OBSERVAÇÕES:", 17, yOffset + 92);
-    pdf.setFontSize(9);
-    const obs = pdf.splitTextToSize(String(data.observacoes), 170);
-    pdf.text(obs, 17, yOffset + 100, { maxWidth: 170 });
-
-    pdf.line(15, yOffset + 120, 100, yOffset + 120);
-    pdf.text("ASSINATURA DO EMITENTE", 30, yOffset + 125);
-  }
-
-  // 🔹 Salvar no banco
-  async function salvarRegistro(data) {
-    try {
-      const res = await fetch("/api/autorizacoes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      if (!res.ok) throw new Error("Erro ao salvar autorização no banco");
-      console.log("Autorização salva no banco!");
-    } catch (err) {
-      console.error(err);
-      alert("Erro ao salvar autorização no banco");
-    }
-  }
-
-  // 🔹 Gerar PDF
   gerarBtn.addEventListener("click", async () => {
-    const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF();
     const forms = document.querySelectorAll(".autorizacao-form");
-    let count = 0;
-
-    for (let i = 0; i < forms.length; i++) {
-      const form = forms[i];
+    for (let form of forms) {
       const data = {
         vencimento: form.querySelector('[name="vencimento"]').value,
-        valor: parseFloat(form.querySelector('[name="valor"]').value),
+        valor: Number(form.querySelector('[name="valor"]').value),
         documento: form.querySelector('[name="documento"]').value,
         favorecido: form.querySelector('[name="favorecido"]').value,
         centroInterno: form.querySelector('[name="centroInterno"]').value,
         centroExterno: form.querySelector('[name="centroExterno"]').value,
-        observacoes: form.querySelector('[name="observacoes"]').value
+        observacoes: form.querySelector('[name="observacoes"]').value,
       };
-
-      await salvarRegistro(data);
-
-      const posY = count === 0 ? 10 : 150;
-      await desenharAutorizacao(pdf, data, posY);
-
-      count++;
-      if (count === 2 && i < forms.length - 1) {
-        pdf.addPage();
-        count = 0;
+      try {
+        await salvarAutorizacao(data);
+      } catch (err) {
+        console.error("Erro ao salvar:", err);
       }
     }
-
-    pdf.save("autorizacoes.pdf");
-    alert("PDF gerado e registros salvos no banco!");
+    alert("Autorizações salvas no banco!");
   });
 
-  // 🔹 Reset
   resetBtn.addEventListener("click", () => {
     formContainer.innerHTML = "";
     adicionarFormulario();
   });
 
-  // 🔹 Inicializa
   adicionarFormulario();
   addBtn.addEventListener("click", adicionarFormulario);
 });
+
