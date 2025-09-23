@@ -1,10 +1,10 @@
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   const formContainer = document.getElementById("formularios");
   const addBtn = document.getElementById("add-autorizacao");
   const gerarBtn = document.getElementById("gerar-pdf");
   const resetBtn = document.getElementById("reset-form");
 
-  // Adiciona novo formulário
+  // 🔹 Adiciona um formulário vazio
   function adicionarFormulario() {
     const index = formContainer.children.length + 1;
 
@@ -19,7 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
       <input type="number" name="valor" required>
 
       <label>Documento Nº:</label>
-      <input type="number" name="documento" required>
+      <input type="text" name="documento" required>
 
       <label>Nome do favorecido:</label>
       <input type="text" name="favorecido" required>
@@ -37,18 +37,15 @@ document.addEventListener("DOMContentLoaded", () => {
     formContainer.appendChild(div);
   }
 
-  // Formatações
+  // 🔹 Formatações
   function formataDataBR(valor) {
     return new Date(valor).toLocaleDateString("pt-BR");
   }
   function formataBRL(valor) {
-    return Number(valor).toLocaleString("pt-BR", {
-      style: "currency",
-      currency: "BRL"
-    });
+    return Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   }
 
-  // Switch para logos
+  // 🔹 Switch para logos
   function getLogoPath(centroInterno) {
     switch (centroInterno) {
       case "57": return "logo57.png";
@@ -58,9 +55,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Carregar imagem como Promise
+  // 🔹 Carregar imagem como Promise
   function carregarImagem(src) {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
       const img = new Image();
       img.src = src;
       img.onload = () => resolve(img);
@@ -71,7 +68,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Desenha uma autorização
+  // 🔹 Desenha uma autorização no PDF
   async function desenharAutorizacao(pdf, data, yOffset) {
     const logoPath = getLogoPath(data.centroInterno);
     const img = await carregarImagem(logoPath);
@@ -127,7 +124,7 @@ document.addEventListener("DOMContentLoaded", () => {
     pdf.text("ASSINATURA DO EMITENTE", 30, yOffset + 125);
   }
 
-  // 🔹 SALVAR REGISTRO NO BANCO
+  // 🔹 Salvar registro no banco
   async function salvarRegistro(data) {
     try {
       const res = await fetch("/api/autorizacoes", {
@@ -143,7 +140,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Gerar PDF
+  // 🔹 Gerar PDF e salvar registros
   gerarBtn.addEventListener("click", async () => {
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF();
@@ -155,7 +152,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const form = forms[i];
       const data = {
         vencimento: form.querySelector('[name="vencimento"]').value,
-        valor: form.querySelector('[name="valor"]').value,
+        valor: parseFloat(form.querySelector('[name="valor"]').value),
         documento: form.querySelector('[name="documento"]').value,
         favorecido: form.querySelector('[name="favorecido"]').value,
         centroInterno: form.querySelector('[name="centroInterno"]').value,
@@ -163,7 +160,7 @@ document.addEventListener("DOMContentLoaded", () => {
         observacoes: form.querySelector('[name="observacoes"]').value
       };
 
-      // salva no banco
+      // 🔹 salva no banco
       await salvarRegistro(data);
 
       const posY = count === 0 ? 10 : 150;
@@ -177,15 +174,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     pdf.save("autorizacoes.pdf");
+    alert("PDF gerado e registros salvos no banco!");
   });
 
-  // Reset
+  // 🔹 Resetar formulário
   resetBtn.addEventListener("click", () => {
     formContainer.innerHTML = "";
     adicionarFormulario();
   });
 
-  // Inicializa com 1 formulário
+  // 🔹 Inicializa com 1 formulário
   adicionarFormulario();
   addBtn.addEventListener("click", adicionarFormulario);
 });
