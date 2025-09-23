@@ -51,14 +51,10 @@ document.addEventListener("DOMContentLoaded", () => {
   // Switch para logos
   function getLogoPath(centroInterno) {
     switch (centroInterno) {
-      case "57":
-        return "logo57.png";
-      case "99":
-        return "logo99.png";
-      case "123":
-        return "logo123.png";
-      default:
-        return "logoPadrao.png";
+      case "57": return "logo57.png";
+      case "99": return "logo99.png";
+      case "123": return "logo123.png";
+      default: return "logoPadrao.png";
     }
   }
 
@@ -70,7 +66,7 @@ document.addEventListener("DOMContentLoaded", () => {
       img.onload = () => resolve(img);
       img.onerror = () => {
         console.warn("Erro ao carregar imagem: " + src);
-        resolve(null); // continua mesmo sem logo
+        resolve(null);
       };
     });
   }
@@ -86,9 +82,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(14);
-    pdf.text("AUTORIZAÇÃO PARA EMISSÃO DE CHEQUE", 200, yOffset + 15, {
-      align: "right"
-    });
+    pdf.text("AUTORIZAÇÃO PARA EMISSÃO DE CHEQUE", 200, yOffset + 15, { align: "right" });
 
     pdf.setFontSize(10);
     pdf.setFont("helvetica", "normal");
@@ -117,8 +111,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     pdf.rect(15, yOffset + 70, 90, 10);
     pdf.text("CENTRO DE CUSTO EXTERNO:", 17, yOffset + 77);
-    if (data.centroExterno)
-      pdf.text(String(data.centroExterno), 70, yOffset + 77);
+    if (data.centroExterno) pdf.text(String(data.centroExterno), 70, yOffset + 77);
 
     pdf.rect(105, yOffset + 70, 90, 10);
     pdf.text("CENTRO DE CUSTO:", 107, yOffset + 77);
@@ -134,11 +127,20 @@ document.addEventListener("DOMContentLoaded", () => {
     pdf.text("ASSINATURA DO EMITENTE", 30, yOffset + 125);
   }
 
-  // Salvar no LocalStorage
-  function salvarRegistro(data) {
-    let registros = JSON.parse(localStorage.getItem("registros")) || [];
-    registros.push(data);
-    localStorage.setItem("registros", JSON.stringify(registros));
+  // 🔹 SALVAR REGISTRO NO BANCO
+  async function salvarRegistro(data) {
+    try {
+      const res = await fetch("/api/autorizacoes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error("Erro ao salvar autorização no banco");
+      console.log("Autorização salva no banco!");
+    } catch (err) {
+      console.error(err);
+      alert("Erro ao salvar autorização no banco");
+    }
   }
 
   // Gerar PDF
@@ -161,8 +163,8 @@ document.addEventListener("DOMContentLoaded", () => {
         observacoes: form.querySelector('[name="observacoes"]').value
       };
 
-      // salva no protocolo
-      salvarRegistro(data);
+      // salva no banco
+      await salvarRegistro(data);
 
       const posY = count === 0 ? 10 : 150;
       await desenharAutorizacao(pdf, data, posY);
