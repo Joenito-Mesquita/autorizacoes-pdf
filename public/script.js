@@ -1,13 +1,12 @@
-document.addEventListener("DOMContentLoaded", async () => {
+document.addEventListener("DOMContentLoaded", () => {
   const formContainer = document.getElementById("formularios");
   const addBtn = document.getElementById("add-autorizacao");
   const gerarBtn = document.getElementById("gerar-pdf");
   const resetBtn = document.getElementById("reset-form");
 
-  // 🔹 Adiciona um formulário vazio
+  // 🔹 Adicionar formulário vazio
   function adicionarFormulario() {
     const index = formContainer.children.length + 1;
-
     const div = document.createElement("div");
     div.classList.add("autorizacao-form");
     div.innerHTML = `
@@ -45,7 +44,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     return Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   }
 
-  // 🔹 Switch para logos
+  // 🔹 Logo
   function getLogoPath(centroInterno) {
     switch (centroInterno) {
       case "57": return "logo57.png";
@@ -55,34 +54,25 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  // 🔹 Carregar imagem como Promise
   function carregarImagem(src) {
     return new Promise((resolve) => {
       const img = new Image();
       img.src = src;
       img.onload = () => resolve(img);
-      img.onerror = () => {
-        console.warn("Erro ao carregar imagem: " + src);
-        resolve(null);
-      };
+      img.onerror = () => { console.warn("Erro ao carregar logo:", src); resolve(null); };
     });
   }
 
-  // 🔹 Desenha uma autorização no PDF
   async function desenharAutorizacao(pdf, data, yOffset) {
     const logoPath = getLogoPath(data.centroInterno);
     const img = await carregarImagem(logoPath);
-
-    if (img) {
-      pdf.addImage(img, "PNG", 20, yOffset + 5, 25, 15);
-    }
+    if (img) pdf.addImage(img, "PNG", 20, yOffset + 5, 25, 15);
 
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(14);
     pdf.text("AUTORIZAÇÃO PARA EMISSÃO DE CHEQUE", 200, yOffset + 15, { align: "right" });
-
-    pdf.setFontSize(10);
     pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(10);
 
     pdf.rect(15, yOffset + 25, 90, 10);
     pdf.text("VENCIMENTO:", 17, yOffset + 32);
@@ -94,8 +84,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     pdf.rect(15, yOffset + 40, 90, 10);
     pdf.text("DESTINA-SE PARA PAGAMENTO DE:", 17, yOffset + 47);
-    pdf.setFontSize(8);
-    pdf.text("Nota Fiscal", 80, yOffset + 47);
+    pdf.setFontSize(8); pdf.text("Nota Fiscal", 80, yOffset + 47);
 
     pdf.setFontSize(10);
     pdf.rect(105, yOffset + 40, 90, 10);
@@ -124,7 +113,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     pdf.text("ASSINATURA DO EMITENTE", 30, yOffset + 125);
   }
 
-  // 🔹 Salvar registro no banco
+  // 🔹 Salvar no banco
   async function salvarRegistro(data) {
     try {
       const res = await fetch("/api/autorizacoes", {
@@ -140,11 +129,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
-  // 🔹 Gerar PDF e salvar registros
+  // 🔹 Gerar PDF
   gerarBtn.addEventListener("click", async () => {
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF();
-
     const forms = document.querySelectorAll(".autorizacao-form");
     let count = 0;
 
@@ -160,7 +148,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         observacoes: form.querySelector('[name="observacoes"]').value
       };
 
-      // 🔹 salva no banco
       await salvarRegistro(data);
 
       const posY = count === 0 ? 10 : 150;
@@ -177,13 +164,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     alert("PDF gerado e registros salvos no banco!");
   });
 
-  // 🔹 Resetar formulário
+  // 🔹 Reset
   resetBtn.addEventListener("click", () => {
     formContainer.innerHTML = "";
     adicionarFormulario();
   });
 
-  // 🔹 Inicializa com 1 formulário
+  // 🔹 Inicializa
   adicionarFormulario();
   addBtn.addEventListener("click", adicionarFormulario);
 });
